@@ -1,0 +1,13 @@
+{
+  "name": "califnco-lead-bot",
+  "version": "1.0.0",
+  "description": "AI Lead Automation bot for Califnco Water (Instagram DM / inquiry auto-responder + Firestore lead logger)",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "simulate": "node index.js --simulate"
+  },
+  "dependencies": {
+    "firebase": "^12.11.0"
+  }
+}

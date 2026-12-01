@@ -1,0 +1,82 @@
+{
+  "name": "AquaPure Daily AI Instagram Poster",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "days", "triggerAtHour": 10 }]
+        }
+      },
+      "id": "schedule-trigger",
+      "name": "Daily 10 AM Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [200, 300]
+    },
+    {
+      "parameters": {
+        "url": "https://firestore.googleapis.com/v1/projects/water-purifiers-e14ae/databases/(default)/documents/products",
+        "options": {}
+      },
+      "id": "fetch-products",
+      "name": "Fetch Firestore Products",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [420, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "Bearer {{$env.GROQ_API_KEY}}" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { model: 'openai/gpt-oss-20b', messages: [{ role: 'user', content: 'Write an Instagram caption + 8 hashtags for ' + $json.documents[0].fields.name.stringValue }] } }}"
+      },
+      "id": "ai-caption",
+      "name": "Generate AI Caption",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [640, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v21.0/{{$env.IG_USER_ID}}/media",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { image_url: 'https://image.pollinations.ai/prompt/studio%20' + encodeURIComponent($('Fetch Firestore Products').item.json.documents[0].fields.name.stringValue) + '?width=1080&height=1080&nologo=true', caption: $json.choices[0].message.content, access_token: $env.IG_ACCESS_TOKEN } }}"
+      },
+      "id": "ig-create",
+      "name": "Instagram Create Media",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [860, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v21.0/{{$env.IG_USER_ID}}/media_publish",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { creation_id: $json.id, access_token: $env.IG_ACCESS_TOKEN } }}"
+      },
+      "id": "ig-publish",
+      "name": "Instagram Publish Media",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1080, 300]
+    }
+  ],
+  "connections": {
+    "Daily 10 AM Trigger": { "main": [[{ "node": "Fetch Firestore Products", "type": "main", "index": 0 }]] },
+    "Fetch Firestore Products": { "main": [[{ "node": "Generate AI Caption", "type": "main", "index": 0 }]] },
+    "Generate AI Caption": { "main": [[{ "node": "Instagram Create Media", "type": "main", "index": 0 }]] },
+    "Instagram Create Media": { "main": [[{ "node": "Instagram Publish Media", "type": "main", "index": 0 }]] }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "califnco-ai-poster",
+  "version": "1.0.0",
+  "description": "Daily automated AI Instagram product poster for AquaPure by Califnco",
+  "main": "poster.js",
+  "scripts": {
+    "start": "node poster.js",
+    "post-now": "node poster.js --now"
+  },
+  "dependencies": {
+    "firebase": "^13.4.0"
+  }
+}

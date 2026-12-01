@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Expo / Mobile Build Artifacts
+.expo/
+.expo-verify-dist/
+dist/
+web-build/
+*.apk
+*.aab
+*.jks
+*.p8
+*.p12
+*.key
+*.pem
+*.mobileprovision
+
+# Admin / Vercel
+.vercel/
+
+# Temp / Logs / OS
+wa-qr.png
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+*.log
+.DS_Store
+Thumbs.db
