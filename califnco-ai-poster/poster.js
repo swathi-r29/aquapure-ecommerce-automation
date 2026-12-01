@@ -210,23 +210,27 @@ async function generateProductImage(product) {
   const aiUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=1024&height=1024&nologo=true&seed=${seed}`;
 
   console.log(`[Image] Generating AI product photo via Pollinations (${product.name})...`);
-  try {
-    const aiRes = await fetch(aiUrl, {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/124.0.0.0 Safari/537.36'
-      },
-      signal: AbortSignal.timeout(30000)
-    });
-    const ct = aiRes.headers.get('content-type') || '';
-    if (aiRes.ok && ct.startsWith('image/')) {
-      arrayBuffer = await aiRes.arrayBuffer();
-      imageProvider = 'ai-pollinations+imgbb';
-      console.log('[Image] AI product image generated successfully.');
-    } else {
-      console.warn(`[Image] Pollinations returned HTTP ${aiRes.status} (${ct})`);
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const aiRes = await fetch(aiUrl, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/124.0.0.0 Safari/537.36'
+        },
+        signal: AbortSignal.timeout(60000)
+      });
+      const ct = aiRes.headers.get('content-type') || '';
+      if (aiRes.ok && ct.startsWith('image/')) {
+        arrayBuffer = await aiRes.arrayBuffer();
+        imageProvider = 'ai-pollinations+imgbb';
+        console.log('[Image] AI product image generated successfully.');
+        break;
+      } else {
+        console.warn(`[Image] Pollinations attempt ${attempt} returned HTTP ${aiRes.status} (${ct})`);
+      }
+    } catch (e) {
+      console.warn(`[Image] Pollinations AI attempt ${attempt} error:`, e.message);
     }
-  } catch (e) {
-    console.warn('[Image] Pollinations AI generation error:', e.message);
+    if (attempt === 1) await new Promise((r) => setTimeout(r, 2000));
   }
 
   // 2. Fallback: Verified product image from Firestore ('img' field)
