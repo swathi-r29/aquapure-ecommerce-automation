@@ -157,7 +157,7 @@ async function uploadBufferToImgBB(base64Image) {
   if (!rawKey) return null;
   const imgbbKey = rawKey.trim();
 
-  for (let attempt = 1; attempt <= 2; attempt++) {
+  for (let attempt = 1; attempt <= 3; attempt++) {
     try {
       const form = new URLSearchParams();
       form.append('key', imgbbKey);
@@ -172,9 +172,9 @@ async function uploadBufferToImgBB(base64Image) {
       const data = await res.json();
       return data.data?.url || null;
     } catch (err) {
-      if (attempt === 2) throw err;
+      if (attempt === 3) throw err;
       console.warn(`[Image] ImgBB upload attempt ${attempt} failed (${err.message}), retrying...`);
-      await new Promise((r) => setTimeout(r, 2000));
+      await new Promise((r) => setTimeout(r, attempt * 3000));
     }
   }
   return null;
@@ -269,15 +269,28 @@ async function generateProductImage(product) {
   const base64Image = buffer.toString('base64');
 
   console.log('[Image] Uploading binary buffer to ImgBB CDN...');
-  const directCdnUrl = await uploadBufferToImgBB(base64Image);
+  let directCdnUrl = null;
+  try {
+    directCdnUrl = await uploadBufferToImgBB(base64Image);
+  } catch (err) {
+    console.warn(`[Image] ImgBB unavailable (${err.message}), using direct AI/source URL fallback.`);
+  }
 
-  if (!directCdnUrl) {
-    throw new Error('ImgBB upload failed: verify IMGBB_API_KEY in .env');
+  if (directCdnUrl) {
+    return {
+      imageUrl: directCdnUrl,
+      imageProvider
+    };
+  }
+
+  const fallbackDirectUrl = imageProvider?.startsWith('ai-pollinations') ? aiUrl : catalogUrl;
+  if (!fallbackDirectUrl) {
+    throw new Error('ImgBB upload failed and no direct fallback URL available.');
   }
 
   return {
-    imageUrl: directCdnUrl,
-    imageProvider
+    imageUrl: fallbackDirectUrl,
+    imageProvider: imageProvider?.startsWith('ai-pollinations') ? 'ai-pollinations-direct' : 'catalog-direct'
   };
 }
 async function publishToInstagram(imageUrl, caption) {
